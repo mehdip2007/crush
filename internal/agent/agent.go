@@ -117,6 +117,10 @@ type SessionAgentCall struct {
 	// MaxSteps ends the run once it has taken this many model steps. Zero
 	// means no limit.
 	MaxSteps int
+	// DisableTools sends the request without any tools, so the model can
+	// only reply. Used for a wrap-up step after a subagent exhausts its
+	// step budget.
+	DisableTools bool
 
 	// HostContext is what the host application had in view when the
 	// prompt was sent. The model sees it with this prompt only; it is
@@ -158,6 +162,9 @@ type SessionAgentCall struct {
 	// fantasy retries the stream transparently. Returning an error
 	// surfaces the original auth error without retry.
 	OnAuthRefresh func(ctx context.Context, err *fantasy.ProviderError) error
+	// stepLimit, when non-nil, is set once the turn has used its MaxSteps
+	// budget. It is a pointer so it survives continuations of the call.
+	stepLimit *atomic.Bool
 	// continuation is set when Crush queued this call again on its own.
 	continuation continuation
 }
@@ -1161,6 +1168,8 @@ func (a *sessionAgent) runTurn(ctx, genCtx context.Context, ac *activeCancel, ca
 	var stepMessages []fantasy.Message
 	var foldedPromptInsertions []foldedPromptInsertion
 	var shouldSummarize bool
+	// stepsSeen counts this stream's completed steps against MaxSteps.
+	var stepsSeen int
 	// compactedOnFirstStep and tooSmall describe why the stream stopped
 	// for lack of room.
 	var compactedOnFirstStep bool
@@ -1218,6 +1227,9 @@ func (a *sessionAgent) runTurn(ctx, genCtx context.Context, ac *activeCancel, ca
 				withoutMCPServers(filterToolsForChannel(a.tools.Copy(), call.Channel, a.mcp.GetStates()), foreignMCP),
 			), startToolCall)
 			prepared.Tools = markLastToolForCache(capToolResults(prepared.Tools, spillDir, resultLimit), a.getCacheControlOptions())
+			if call.DisableTools {
+				prepared.DisableAllTools = true
+			}
 
 			// Drain queued follow-up prompts for this step. Calls covered
 			// by a cancel recorded while they sat in the queue are dropped:
@@ -1403,6 +1415,7 @@ func (a *sessionAgent) runTurn(ctx, genCtx context.Context, ac *activeCancel, ca
 			return createMsgErr
 		},
 		OnStepFinish: func(stepResult fantasy.StepResult) error {
+			stepsSeen++
 			for _, w := range stepResult.Warnings {
 				slog.Warn("Provider warning", "type", w.Type, "message", w.Message)
 			}
@@ -1515,6 +1528,7 @@ func (a *sessionAgent) runTurn(ctx, genCtx context.Context, ac *activeCancel, ca
 			if updateErr := a.messages.Update(cleanupCtx, *currentAssistant); updateErr != nil {
 				return nil, updateErr
 			}
+			call.continuation.stepsTaken += stepsSeen
 			call.continuation.overflowRetried = true
 			a.enqueue(call.continueAs(continuationResumed))
 			shouldSummarize = false
@@ -1574,10 +1588,7 @@ func (a *sessionAgent) runTurn(ctx, genCtx context.Context, ac *activeCancel, ca
 	continued := overflowRetry
 	// A turn that already used its step budget ends here instead of
 	// compacting into a continuation that would exceed it.
-	stepsTaken := call.continuation.stepsTaken
-	if result != nil {
-		stepsTaken += len(result.Steps)
-	}
+	stepsTaken := call.continuation.stepsTaken + stepsSeen
 	if shouldSummarize && (call.MaxSteps <= 0 || stepsTaken < call.MaxSteps) {
 		_, summarizeErr := a.runSummarize(genCtx, largeModel, call.SessionID, compactTriggerAuto, "", call.ProviderOptions, call.OnAuthRefresh, true)
 		switch {
@@ -1596,10 +1607,14 @@ func (a *sessionAgent) runTurn(ctx, genCtx context.Context, ac *activeCancel, ca
 	if !continued && !call.continuation.nudged && currentAssistant != nil &&
 		len(currentAssistant.ToolCalls()) == 0 && textToolCall(currentAssistant.Content().Text, toolNames(agentTools)) {
 		slog.Info("Reply was a tool call written as text; asking the model to make the call", "session_id", call.SessionID)
+		call.continuation.stepsTaken = stepsTaken
 		a.enqueue(call.nudge())
 		continued = true
 	}
 	finished := currentAssistant != nil && !continued
+	if finished && call.stepLimit != nil && call.MaxSteps > 0 && stepsTaken >= call.MaxSteps {
+		call.stepLimit.Store(true)
+	}
 
 	// Route the finished turn's response back to the channel it came
 	// from. Runs before the busy state is released so a follow-up push
