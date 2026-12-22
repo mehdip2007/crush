@@ -86,17 +86,23 @@ func (h *host) RunCommand(ctx context.Context, req tools.CommandRequest) (tools.
 	if req.OutputLimit > 0 {
 		create.OutputByteLimit = new(int64(req.OutputLimit))
 	}
-	term, err := h.a.conn.CreateTerminal(ctx, create)
+	id, err := h.createTerminal(ctx, create)
 	if err != nil {
 		return tools.CommandResult{}, err
 	}
-	id := term.TerminalId
+	shown := h.s.showTerminal(req.ToolCallID, string(id))
 	// The terminal goes once the command is over, even when the call was
-	// cancelled; the client keeps showing what it ran.
+	// cancelled. The client keeps showing what it ran, but only if it was
+	// shown before, and a quick command can be over sooner than that.
 	defer func() {
+		select {
+		case <-shown:
+		case <-ctx.Done():
+		case <-time.After(announceTimeout):
+		}
+		h.s.forgetTerminal(req.ToolCallID)
 		_, _ = h.a.conn.ReleaseTerminal(h.a.ctx, acp.ReleaseTerminalRequest{SessionId: sid, TerminalId: id})
 	}()
-	h.s.showTerminal(req.ToolCallID, string(id))
 
 	var exit acp.WaitForTerminalExitResponse
 	if req.Output != nil {
@@ -124,21 +130,73 @@ func (h *host) RunCommand(ctx context.Context, req tools.CommandRequest) (tools.
 	return res, nil
 }
 
+// createTerminal has the client start a command in a terminal. A call that
+// ends first does not wait for the answer, but the command may run by then,
+// so the terminal is still killed and released once it comes.
+func (h *host) createTerminal(ctx context.Context, req acp.CreateTerminalRequest) (acp.TerminalId, error) {
+	type created struct {
+		id  acp.TerminalId
+		err error
+	}
+	answer := make(chan created)
+	go func() {
+		// The SDK drops the answer to a request whose context ended.
+		resp, err := h.a.conn.CreateTerminal(h.a.ctx, req)
+		select {
+		case answer <- created{resp.TerminalId, err}:
+		case <-ctx.Done():
+			if err == nil {
+				_, _ = h.a.conn.KillTerminal(h.a.ctx, acp.KillTerminalRequest{SessionId: req.SessionId, TerminalId: resp.TerminalId})
+				_, _ = h.a.conn.ReleaseTerminal(h.a.ctx, acp.ReleaseTerminalRequest{SessionId: req.SessionId, TerminalId: resp.TerminalId})
+			}
+		}
+	}()
+	select {
+	case c := <-answer:
+		return c.id, c.err
+	case <-ctx.Done():
+		return "", ctx.Err()
+	}
+}
+
+// announceTimeout is how long a terminal whose command is over waits for the
+// event that announces its tool call.
+const announceTimeout = 2 * time.Second
+
 // showTerminal shows the client's terminal in the tool call running in it,
-// in place of the output Crush would show.
-func (s *session) showTerminal(toolCallID, terminalID string) {
+// in place of the output Crush would show, and closes the channel it returns
+// once it did. The event that announces the call can come later; a call the
+// client never hears of, as one of a subagent may be, is not shown.
+func (s *session) showTerminal(toolCallID, terminalID string) <-chan struct{} {
+	shown := make(chan struct{})
+	show := func(call *toolCall) {
+		call.terminal = terminalID
+		u := acp.UpdateToolCall(acp.ToolCallId(toolCallID),
+			acp.WithUpdateContent([]acp.ToolCallContent{acp.ToolTerminalRef(terminalID)}),
+		)
+		// A background job's call can be over before its terminal is there.
+		if !call.over() {
+			u.ToolCallUpdate.Status = acp.PatchSet(acp.ToolCallStatusInProgress)
+		}
+		s.sendLocked(u)
+		close(shown)
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	call := s.calls[toolCallID]
-	if call == nil {
-		// A subagent's tool call: the client does not know it.
-		return
+	if call := s.calls[toolCallID]; call != nil {
+		show(call)
+	} else {
+		s.unshown[toolCallID] = show
 	}
-	call.terminal = terminalID
-	s.sendLocked(acp.UpdateToolCall(acp.ToolCallId(toolCallID),
-		acp.WithUpdateStatus(acp.ToolCallStatusInProgress),
-		acp.WithUpdateContent([]acp.ToolCallContent{acp.ToolTerminalRef(terminalID)}),
-	))
+	return shown
+}
+
+// forgetTerminal gives up on showing a terminal that is about to go. Its call
+// shows the output Crush has instead.
+func (s *session) forgetTerminal(toolCallID string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.unshown, toolCallID)
 }
 
 // hostCall does what Crush, over its server, asked the client to do for a

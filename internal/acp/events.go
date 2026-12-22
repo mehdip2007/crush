@@ -35,6 +35,11 @@ type toolCall struct {
 	terminal string
 }
 
+// over reports that the client knows how the call ended.
+func (c *toolCall) over() bool {
+	return c.status == acp.ToolCallStatusCompleted || c.status == acp.ToolCallStatusFailed
+}
+
 // runResult ends a prompt turn: the run's completion and the finish of
 // its last assistant message.
 type runResult struct {
@@ -430,6 +435,10 @@ func (s *session) toolCallLocked(tc message.ToolCall, replay bool) {
 			u.ToolCall.RawInput = rawJSON(tc.Input)
 		}
 		s.sendLocked(u)
+		if show := s.unshown[tc.ID]; show != nil {
+			delete(s.unshown, tc.ID)
+			show(call)
+		}
 	} else if tc.Finished && (!call.finished || call.input != tc.Input) {
 		call.input, call.finished = tc.Input, true
 		kind, title, locations := toolInfo(s.w.p.Path(), tc.Name, tc.Input)
@@ -470,7 +479,7 @@ func (s *session) toolResultLocked(r message.ToolResult) {
 		s.toolCallLocked(message.ToolCall{ID: r.ToolCallID, Name: r.Name, Finished: true}, true)
 		call = s.calls[r.ToolCallID]
 	}
-	if call.status == acp.ToolCallStatusCompleted || call.status == acp.ToolCallStatusFailed {
+	if call.over() {
 		return
 	}
 	call.status = acp.ToolCallStatusCompleted

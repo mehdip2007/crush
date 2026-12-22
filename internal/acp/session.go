@@ -87,6 +87,9 @@ type session struct {
 	compactions       map[string]int
 	// subagent holds the tool calls subagents made for the session.
 	subagent map[string]bool
+	// unshown shows the client's terminal in a tool call it has not heard
+	// of yet, by tool call ID.
+	unshown map[string]func(*toolCall)
 }
 
 func (a *agent) lookup(id string) *session {
@@ -143,6 +146,7 @@ func (s *session) reset(cs sess.Session, mode proto.WorkspacePermissionMode, kno
 	s.calls = make(map[string]*toolCall)
 	s.compactions = make(map[string]int)
 	s.subagent = make(map[string]bool)
+	s.unshown = make(map[string]func(*toolCall))
 	s.commands = nil
 	s.title = cs.Title
 	s.plan = slices.Clone(cs.Todos)

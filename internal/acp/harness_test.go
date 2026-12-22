@@ -86,7 +86,7 @@ func (p *provider) sent() []request {
 func (p *provider) serve(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
-		p.t.Errorf("read request: %v", err)
+		// Crush gave up on the request, as on the title when it quits.
 		return
 	}
 	req := request{body: string(body)}
@@ -293,10 +293,13 @@ type client struct {
 	buffers       map[string]string
 	reads, writes []string
 	// terminals are the commands run for the agent, by terminal ID, and
-	// commands what each ran; killed and released name terminals.
-	terminals        map[string]*terminal
-	commands         []string
-	killed, released []string
+	// commands what each ran; awaited, killed and released name terminals.
+	terminals                 map[string]*terminal
+	commands                  []string
+	awaited, killed, released []string
+	// starting, when set, holds back the answer to a command that was
+	// started until it is closed.
+	starting chan struct{}
 }
 
 var _ acp.Client = (*client)(nil)
@@ -412,13 +415,17 @@ func (c *client) CreateTerminal(_ context.Context, p acp.CreateTerminalRequest) 
 		close(t.done)
 	}()
 	c.mu.Lock()
-	defer c.mu.Unlock()
 	if c.terminals == nil {
 		c.terminals = make(map[string]*terminal)
 	}
 	id := fmt.Sprintf("term-%d", len(c.terminals)+1)
 	c.terminals[id] = t
 	c.commands = append(c.commands, strings.Join(p.Args, " "))
+	starting := c.starting
+	c.mu.Unlock()
+	if starting != nil {
+		<-starting
+	}
 	return acp.CreateTerminalResponse{TerminalId: acp.TerminalId(id)}, nil
 }
 
@@ -459,6 +466,9 @@ func (c *client) ReleaseTerminal(_ context.Context, p acp.ReleaseTerminalRequest
 }
 
 func (c *client) WaitForTerminalExit(ctx context.Context, p acp.WaitForTerminalExitRequest) (acp.WaitForTerminalExitResponse, error) {
+	c.mu.Lock()
+	c.awaited = append(c.awaited, string(p.TerminalId))
+	c.mu.Unlock()
 	t := c.terminal(p.TerminalId)
 	select {
 	case <-t.done:
