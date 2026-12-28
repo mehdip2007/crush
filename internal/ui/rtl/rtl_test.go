@@ -309,6 +309,13 @@ func TestRenderKeepsTrailingFlagDashes(t *testing.T) {
 	require.True(t, strings.HasPrefix(out, "gnome-terminal -- "), out)
 }
 
+func TestRenderName(t *testing.T) {
+	enable(t)
+	// The extension stays on the right of a right-to-left file name.
+	out := ansi.Strip(RenderName("docs/" + wSalam + ".md"))
+	require.Equal(t, "docs/"+dSalam+".md", out)
+}
+
 func TestLogicalColumn(t *testing.T) {
 	enable(t)
 	rows := []uv.Line{lineOf(t, "abc "+wSalam)}

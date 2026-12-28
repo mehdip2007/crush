@@ -5,6 +5,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/charmbracelet/crush/internal/ui/rtl"
+
 	"charm.land/bubbles/v2/help"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -261,7 +263,7 @@ func (s *Status) Draw(scr uv.Screen, area uv.Rectangle) {
 	if w := lipgloss.Width(msg); w < avail {
 		msg += strings.Repeat(" ", avail-w)
 	}
-	info := msgStyle.Render(msg)
+	info := rtl.Render(msgStyle.Render(msg))
 
 	// Draw the info message over the help view
 	uv.NewStyledString(strings.Repeat(" ", indInset)+ind+info).Draw(scr, area)

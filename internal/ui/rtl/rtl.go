@@ -71,6 +71,23 @@ func mirrorChrome(line uv.Line, c core) uv.Line {
 	return append(out, before...)
 }
 
+// RenderName is [Render] for file names and paths, which read left to right
+// whatever script they are in, so that separators and extensions stay put.
+func RenderName(s string) string {
+	if !enabled.Load() || !containsRTL(s) {
+		return s
+	}
+	lines := uv.NewStyledString(s).Lines(ansi.GraphemeWidth)
+	out := make([]string, len(lines))
+	var ltr uint8
+	for y, line := range lines {
+		classes, _ := classifyLine(line)
+		reordered, _ := reorderMapped(line, classes, coresOf(line, 0), &ltr)
+		out[y] = reordered.Render()
+	}
+	return strings.Join(out, "\n")
+}
+
 // TerminalMode returns the escape sequence that tells the terminal who
 // orders right-to-left text. With on it selects explicit mode, so that the
 // terminal draws cells as they are sent; otherwise it restores the implicit

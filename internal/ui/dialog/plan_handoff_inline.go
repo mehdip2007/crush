@@ -5,6 +5,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/charmbracelet/crush/internal/ui/rtl"
+
 	"charm.land/bubbles/v2/key"
 	"charm.land/bubbles/v2/textarea"
 	tea "charm.land/bubbletea/v2"
@@ -364,7 +366,7 @@ func (p *PlanHandoffInline) drawEditor(scr uv.Screen, area uv.Rectangle) *tea.Cu
 	promptPrefix := p.com.Styles.Editor.QuestionBody.Render("> ")
 	prefixWidth := lipgloss.Width(promptPrefix)
 	p.SetWidth(area.Dx())
-	editorCursor := p.editor.Cursor()
+	editorCursor := common.TextareaCursor(p.editor)
 	editorView := common.TextareaView(p.editor)
 	if start, end, ok := p.visualSelectionRange(); ok {
 		editorView = list.Highlight(
@@ -377,7 +379,7 @@ func (p *PlanHandoffInline) drawEditor(scr uv.Screen, area uv.Rectangle) *tea.Cu
 			list.ToHighlighter(p.com.Styles.TextSelection),
 		)
 	}
-	editorLines := hangIndent(promptPrefix, strings.Split(editorView, "\n"))
+	editorLines := hangIndent(promptPrefix, strings.Split(rtl.Render(editorView), "\n"))
 
 	editorRows := min(len(editorLines), area.Dy())
 	questionRows := min(len(question), area.Dy()-editorRows)
@@ -576,6 +578,10 @@ func (p *PlanHandoffInline) selectionPointAt(x, y int, clampToArea bool) (planHa
 	segmentStart := min(info.StartColumn, len(line))
 	segmentEnd := min(info.StartColumn+info.Width, len(line))
 	targetCol := max(0, x-p.editorTextArea.Min.X)
+	if rtl.Enabled() {
+		rows := uv.NewStyledString(common.TextareaView(editor)).Lines(ansi.GraphemeWidth)
+		targetCol = rtl.LogicalColumn(rows, editor.Cursor().Y, targetCol, 0)
+	}
 	column := segmentStart + runeIndexAtCell(line[segmentStart:segmentEnd], targetCol)
 	editor.SetCursorColumn(column)
 	cursor = editor.Cursor()

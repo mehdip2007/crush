@@ -150,7 +150,7 @@ func (r *Reasoning) HandleMsg(msg tea.Msg) Action {
 
 // Cursor returns the cursor position relative to the dialog.
 func (r *Reasoning) Cursor() *tea.Cursor {
-	return InputCursor(r.com.Styles, r.input.Cursor())
+	return InputCursor(r.com.Styles, common.TextInputCursor(r.input))
 }
 
 // Draw implements [Dialog].

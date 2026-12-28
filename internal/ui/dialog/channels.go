@@ -233,7 +233,7 @@ func (d *Channels) selectedChannel() *ChannelItem {
 
 // Cursor returns the cursor position relative to the dialog.
 func (d *Channels) Cursor() *tea.Cursor {
-	return InputCursor(d.com.Styles, d.input.Cursor())
+	return InputCursor(d.com.Styles, common.TextInputCursor(d.input))
 }
 
 // Draw implements Dialog.

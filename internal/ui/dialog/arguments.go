@@ -274,7 +274,7 @@ func (a *Arguments) HandleMsg(msg tea.Msg) Action {
 // Cursor returns the cursor position relative to the dialog.
 // we pass the description height to offset the cursor correctly.
 func (a *Arguments) Cursor(descriptionHeight int) *tea.Cursor {
-	cursor := InputCursor(a.com.Styles, a.inputs[a.focused].Cursor())
+	cursor := InputCursor(a.com.Styles, common.TextInputCursor(a.inputs[a.focused]))
 	if cursor == nil {
 		return nil
 	}

@@ -75,7 +75,7 @@ func (s *SessionItem) HandleInput(msg tea.Msg) tea.Cmd {
 
 // Cursor returns the cursor of the update title input
 func (s *SessionItem) Cursor() *tea.Cursor {
-	return s.updateTitleInput.Cursor()
+	return common.TextInputCursor(s.updateTitleInput)
 }
 
 // InfoText returns the secondary text shown on the right of the item.

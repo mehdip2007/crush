@@ -475,7 +475,7 @@ func (th *Theme) Draw(scr uv.Screen, area uv.Rectangle) *tea.Cursor {
 		messageHeight = lipgloss.Height(message)
 	default:
 		f.addInput()
-		cur = InputCursor(t, th.input.Cursor())
+		cur = InputCursor(t, common.TextInputCursor(th.input))
 	}
 
 	visibleCount := len(th.list.FilteredItems())
@@ -719,7 +719,7 @@ func (r *ThemeItem) HandleInput(msg tea.Msg) tea.Cmd {
 }
 
 func (r *ThemeItem) Cursor() *tea.Cursor {
-	return r.renameInput.Cursor()
+	return common.TextInputCursor(r.renameInput)
 }
 
 func (r *ThemeItem) Render(width int) string {

@@ -706,7 +706,7 @@ func (c *choiceList) clampScroll(lines []contentLine, viewport int) {
 	// When fill-in is focused, narrow the cursor target to the
 	// specific textarea cursor line so typing auto-scrolls.
 	if c.isFillIn() && c.fillIn.Focused() && cursorTop >= 0 {
-		if tc := c.fillIn.Cursor(); tc != nil {
+		if tc := common.TextareaCursor(c.fillIn); tc != nil {
 			targetLine := cursorTop + tc.Y
 			if targetLine >= cursorTop && targetLine <= cursorBottom {
 				cursorTop = targetLine
