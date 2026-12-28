@@ -3,7 +3,7 @@ package chat
 import (
 	"strings"
 
-	"charm.land/glamour/v2"
+	"github.com/charmbracelet/crush/internal/ui/common"
 )
 
 // openFenceTail is how much of an open code block a flush re-renders before
@@ -27,7 +27,7 @@ type openFence struct {
 // renderOpenFence renders trail, the text after stablePrefix, when it ends
 // inside a long code block. It reports false when trail does not, and the
 // caller must then render trail whole.
-func (s *streamingMarkdown) renderOpenFence(trail string, renderer *glamour.TermRenderer) (string, bool) {
+func (s *streamingMarkdown) renderOpenFence(trail string, renderer common.Renderer) (string, bool) {
 	rest, extends := strings.CutPrefix(trail, s.fence.text)
 	bodyStart := 0
 	if s.fence.text == "" {
@@ -65,7 +65,7 @@ func (s *streamingMarkdown) renderOpenFence(trail string, renderer *glamour.Term
 
 // renderFenceChunk renders the next chunk of the open block, reopening the
 // block unless the chunk carries the opener itself.
-func (s *streamingMarkdown) renderFenceChunk(chunk string, renderer *glamour.TermRenderer) (string, bool) {
+func (s *streamingMarkdown) renderFenceChunk(chunk string, renderer common.Renderer) (string, bool) {
 	if s.fence.text == "" {
 		return s.renderPiece(chunk, renderer)
 	}

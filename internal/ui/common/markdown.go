@@ -14,6 +14,7 @@ import (
 	"github.com/alecthomas/chroma/v2"
 	"github.com/alecthomas/chroma/v2/formatters"
 	chromastyles "github.com/alecthomas/chroma/v2/styles"
+	"github.com/charmbracelet/crush/internal/ui/rtl"
 	"github.com/charmbracelet/crush/internal/ui/styles"
 	"github.com/charmbracelet/crush/internal/ui/xchroma"
 )
@@ -134,16 +135,38 @@ func codeBlockStyle(style *chroma.Style) *chroma.Style {
 // hold rendererLocksMu while acquiring mdCacheMu.
 var (
 	mdCacheMu    sync.Mutex
-	mdCache      = map[int]*glamour.TermRenderer{}
-	quietMDCache = map[int]*glamour.TermRenderer{}
-	userMDCache  = map[int]*glamour.TermRenderer{}
-	planMDCache  = map[int]*glamour.TermRenderer{}
+	mdCache      = map[int]*TermRenderer{}
+	quietMDCache = map[int]*TermRenderer{}
+	userMDCache  = map[int]*TermRenderer{}
+	planMDCache  = map[int]*TermRenderer{}
 )
 
-// MarkdownRenderer returns a glamour [glamour.TermRenderer] configured with
-// the given styles and width. Renderers are memoized per width and shared
-// across callers; call InvalidateMarkdownRendererCache when the active
-// styles change.
+// Renderer renders markdown for the terminal.
+type Renderer interface {
+	Render(src string) (string, error)
+}
+
+// TermRenderer is a glamour terminal renderer whose output has its
+// right-to-left text ordered for the terminal, so Persian, Arabic and
+// Hebrew read correctly in terminals that do not order it themselves; see
+// the rtl package. It is what the renderer constructors return.
+type TermRenderer struct {
+	*glamour.TermRenderer
+}
+
+// Render renders src as markdown.
+func (r *TermRenderer) Render(src string) (string, error) {
+	out, err := r.TermRenderer.Render(src)
+	if err != nil {
+		return out, err
+	}
+	return rtl.RenderAligned(out), nil
+}
+
+// MarkdownRenderer returns a markdown renderer configured with the given
+// styles and width. Renderers are memoized per width and shared across
+// callers; call InvalidateMarkdownRendererCache when the active styles
+// change.
 //
 // The returned renderer is NOT safe for concurrent Render calls
 // (goldmark's BlockStack carries state across the public Render
@@ -151,19 +174,28 @@ var (
 // contends, but parallel callers (most notably parallel tests)
 // must serialize via [LockMarkdownRenderer]. Treat the renderer
 // as effectively pinned to one goroutine at a time.
-func MarkdownRenderer(sty *styles.Styles, width int) *glamour.TermRenderer {
+func MarkdownRenderer(sty *styles.Styles, width int) *TermRenderer {
 	mdCacheMu.Lock()
 	defer mdCacheMu.Unlock()
 	if r, ok := mdCache[width]; ok {
 		return r
 	}
-	r, _ := glamour.NewTermRenderer(
-		glamour.WithStyles(codeBlockConfig(sty.Markdown)),
+	r, _ := newTermRenderer(codeBlockConfig(sty.Markdown), width)
+	mdCache[width] = r
+	return r
+}
+
+// newTermRenderer builds the glamour renderer behind [TermRenderer].
+func newTermRenderer(styles ansi.StyleConfig, width int) (*TermRenderer, error) {
+	r, err := glamour.NewTermRenderer(
+		glamour.WithStyles(styles),
 		glamour.WithWordWrap(width),
 		glamour.WithChromaFormatter(formatterName),
 	)
-	mdCache[width] = r
-	return r
+	if err != nil {
+		return nil, err
+	}
+	return &TermRenderer{TermRenderer: r}, nil
 }
 
 // UserMarkdownRenderer returns a glamour [glamour.TermRenderer] configured like
@@ -182,7 +214,7 @@ func MarkdownRenderer(sty *styles.Styles, width int) *glamour.TermRenderer {
 // This is deliberately NOT applied to [MarkdownRenderer]: assistant output and
 // dialog copy are genuine Markdown, where soft-wrapping a paragraph across
 // source lines is normal and collapsing it is the correct rendering.
-func UserMarkdownRenderer(sty *styles.Styles, width int) *glamour.TermRenderer {
+func UserMarkdownRenderer(sty *styles.Styles, width int) *TermRenderer {
 	mdCacheMu.Lock()
 	defer mdCacheMu.Unlock()
 	if r, ok := userMDCache[width]; ok {
@@ -194,25 +226,22 @@ func UserMarkdownRenderer(sty *styles.Styles, width int) *glamour.TermRenderer {
 		glamour.WithChromaFormatter(formatterName),
 		glamour.WithPreservedNewLines(),
 	)
-	userMDCache[width] = r
-	return r
+	wrapped := &TermRenderer{TermRenderer: r}
+	userMDCache[width] = wrapped
+	return wrapped
 }
 
 // QuietMarkdownRenderer returns a glamour [glamour.TermRenderer] with no colors
 // (plain text with structure) and the given width. Renderers are memoized per
 // width and shared across callers. Same concurrency contract as
 // [MarkdownRenderer]: serialize via [LockMarkdownRenderer].
-func QuietMarkdownRenderer(sty *styles.Styles, width int) *glamour.TermRenderer {
+func QuietMarkdownRenderer(sty *styles.Styles, width int) *TermRenderer {
 	mdCacheMu.Lock()
 	defer mdCacheMu.Unlock()
 	if r, ok := quietMDCache[width]; ok {
 		return r
 	}
-	r, _ := glamour.NewTermRenderer(
-		glamour.WithStyles(codeBlockConfig(sty.QuietMarkdown)),
-		glamour.WithWordWrap(width),
-		glamour.WithChromaFormatter(formatterName),
-	)
+	r, _ := newTermRenderer(codeBlockConfig(sty.QuietMarkdown), width)
 	quietMDCache[width] = r
 	return r
 }
@@ -222,17 +251,13 @@ func QuietMarkdownRenderer(sty *styles.Styles, width int) *glamour.TermRenderer 
 // primitive, for the final plan message card. Renderers are memoized per width
 // and shared across callers. Same concurrency contract as [MarkdownRenderer]:
 // serialize via [LockMarkdownRenderer].
-func PlanMarkdownRenderer(sty *styles.Styles, width int) *glamour.TermRenderer {
+func PlanMarkdownRenderer(sty *styles.Styles, width int) *TermRenderer {
 	mdCacheMu.Lock()
 	defer mdCacheMu.Unlock()
 	if r, ok := planMDCache[width]; ok {
 		return r
 	}
-	r, _ := glamour.NewTermRenderer(
-		glamour.WithStyles(codeBlockConfig(sty.PlanMarkdown)),
-		glamour.WithWordWrap(width),
-		glamour.WithChromaFormatter(formatterName),
-	)
+	r, _ := newTermRenderer(codeBlockConfig(sty.PlanMarkdown), width)
 	planMDCache[width] = r
 	return r
 }
@@ -255,11 +280,11 @@ func InvalidateMarkdownRendererCache() {
 	rendererLocksMu.Lock()
 	defer rendererLocksMu.Unlock()
 
-	mdCache = map[int]*glamour.TermRenderer{}
-	quietMDCache = map[int]*glamour.TermRenderer{}
-	userMDCache = map[int]*glamour.TermRenderer{}
-	planMDCache = map[int]*glamour.TermRenderer{}
-	rendererLocks = map[*glamour.TermRenderer]*sync.Mutex{}
+	mdCache = map[int]*TermRenderer{}
+	quietMDCache = map[int]*TermRenderer{}
+	userMDCache = map[int]*TermRenderer{}
+	planMDCache = map[int]*TermRenderer{}
+	rendererLocks = map[Renderer]*sync.Mutex{}
 }
 
 // rendererLocksMu guards rendererLocks. We key per-renderer
@@ -272,7 +297,7 @@ func InvalidateMarkdownRendererCache() {
 // mdCacheMu FIRST, then rendererLocksMu.
 var (
 	rendererLocksMu sync.Mutex
-	rendererLocks   = map[*glamour.TermRenderer]*sync.Mutex{}
+	rendererLocks   = map[Renderer]*sync.Mutex{}
 )
 
 // BlankCodespanPadding replaces [styles.CodespanPadding] with plain spaces.
@@ -283,10 +308,10 @@ func BlankCodespanPadding(s string) string {
 }
 
 // LockMarkdownRenderer returns the per-renderer mutex used to
-// serialize concurrent Render calls on a shared
-// [glamour.TermRenderer] instance. The returned [*sync.Mutex] is
-// stable for the lifetime of the renderer (i.e. until
-// [InvalidateMarkdownRendererCache] is called).
+// serialize concurrent Render calls on a shared renderer. The returned
+// [*sync.Mutex] is stable for the lifetime of the renderer (i.e. until
+// [InvalidateMarkdownRendererCache] is called). A [TermRenderer] shares
+// the mutex of the glamour renderer it wraps.
 //
 // Callers that issue more than one Render call in the same
 // logical operation should hold the mutex for the entire
@@ -297,7 +322,10 @@ func BlankCodespanPadding(s string) string {
 // render are safe without locking under the single-threaded
 // TUI Update loop, but should adopt this lock if they ever run
 // in parallel (e.g. background prerender workers).
-func LockMarkdownRenderer(r *glamour.TermRenderer) *sync.Mutex {
+func LockMarkdownRenderer(r Renderer) *sync.Mutex {
+	if g, ok := r.(*TermRenderer); ok {
+		r = g.TermRenderer
+	}
 	rendererLocksMu.Lock()
 	defer rendererLocksMu.Unlock()
 	if mu, ok := rendererLocks[r]; ok {

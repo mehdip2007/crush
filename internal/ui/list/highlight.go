@@ -6,6 +6,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/crush/internal/stringext"
+	"github.com/charmbracelet/crush/internal/ui/rtl"
 	"github.com/charmbracelet/crush/internal/ui/styles"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
@@ -73,7 +74,8 @@ func extractRows(buf uv.ScreenBuffer, startLine, startCol, endLine, endCol, heig
 			colEnd = min(endCol, len(line))
 		}
 
-		rows = append(rows, extractRow(line, colStart, colEnd))
+		// The screen holds right-to-left text in visual order.
+		rows = append(rows, rtl.Logical(extractRow(line, colStart, colEnd)))
 	}
 	return rows
 }

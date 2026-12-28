@@ -322,6 +322,7 @@ func TestConfig_setDefaults(t *testing.T) {
 		require.Equal(t, ScrollbarDefault, cfg.Options.TUI.Scrollbar)
 		require.Equal(t, ExitBannerDefault, cfg.Options.TUI.ExitBanner)
 		require.Equal(t, TimestampFormat24Hour, cfg.Options.TUI.Timestamps)
+		require.Equal(t, RTLAuto, cfg.Options.TUI.RTL)
 		for _, path := range defaultContextPaths {
 			require.Contains(t, cfg.Options.ContextPaths, path)
 		}
@@ -341,12 +342,17 @@ func TestConfig_setDefaults(t *testing.T) {
 		cfg.Options.TUI.Scrollbar = ScrollbarNever
 		cfg.Options.TUI.ExitBanner = ExitBannerCompact
 		cfg.Options.TUI.Timestamps = TimestampFormatOff
+		cfg.Options.TUI.RTL = RTLOff
 		cfg.setDefaults(workingDir, "")
 
 		require.Equal(t, DiffModeSplit, cfg.Options.TUI.DiffMode)
 		require.Equal(t, ScrollbarNever, cfg.Options.TUI.Scrollbar)
 		require.Equal(t, ExitBannerCompact, cfg.Options.TUI.ExitBanner)
 		require.Equal(t, TimestampFormatOff, cfg.Options.TUI.Timestamps)
+		require.Equal(t, RTLOff, cfg.Options.TUI.RTL)
+		// The nil receiver and the unset field both mean auto.
+		require.Equal(t, RTLAuto, (*TUIOptions)(nil).RTLModeValue())
+		require.Equal(t, RTLAuto, (&TUIOptions{}).RTLModeValue())
 	})
 
 	t.Run("prunes orphaned OAuth token MCP entries but keeps real ones", func(t *testing.T) {

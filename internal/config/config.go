@@ -422,6 +422,16 @@ type TUIOptions struct {
 	ExitBanner  ExitBanner      `json:"exit_banner,omitempty" jsonschema:"description=Exit banner style after quitting Crush,enum=default,enum=compact,enum=none,default=default"`
 	Timestamps  TimestampFormat `json:"timestamps,omitempty" jsonschema:"description=Completion timestamp format. Off hides the timestamp.,enum=12h,enum=24h,enum=off,default=24h"`
 	Images      *bool           `json:"images,omitempty" jsonschema:"description=Show pictures the agent views in the TUI. Terminals without graphics support get colored half blocks,default=true"`
+	RTL         RTLMode         `json:"rtl,omitempty" jsonschema:"description=How the TUI lays out right-to-left text such as Persian\\, Arabic and Hebrew. auto orders it unless the terminal is known to order it itself\\, on always orders it for a terminal that does not\\, off leaves it to the terminal.,enum=auto,enum=on,enum=off,default=auto"`
+}
+
+// RTLModeValue returns the configured right-to-left mode, or RTLAuto when
+// it is unset.
+func (t *TUIOptions) RTLModeValue() RTLMode {
+	if t == nil || t.RTL == "" {
+		return RTLAuto
+	}
+	return t.RTL
 }
 
 // IsTransparent reports whether the TUI draws a transparent background. The
@@ -520,6 +530,24 @@ const (
 	ExitBannerCompact ExitBanner = "compact"
 	// ExitBannerNone renders nothing.
 	ExitBannerNone ExitBanner = "none"
+)
+
+// RTLMode selects how the TUI lays out right-to-left text such as Persian,
+// Arabic and Hebrew. Most terminals join the letters but order every line
+// left to right, which scrambles the text; Crush can order it before the
+// terminal draws it.
+type RTLMode string
+
+const (
+	// RTLAuto orders right-to-left text unless the terminal is known to
+	// order it itself. It is also what the zero value falls back to.
+	RTLAuto RTLMode = "auto"
+	// RTLOn always orders right-to-left text, for a terminal that does not
+	// and is not known to Crush.
+	RTLOn RTLMode = "on"
+	// RTLOff leaves right-to-left text to the terminal, for one that
+	// orders it itself and would undo Crush's ordering.
+	RTLOff RTLMode = "off"
 )
 
 type Permissions struct {

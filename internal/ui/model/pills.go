@@ -10,6 +10,7 @@ import (
 	"github.com/charmbracelet/crush/internal/session"
 	"github.com/charmbracelet/crush/internal/ui/chat"
 	"github.com/charmbracelet/crush/internal/ui/keyhint"
+	"github.com/charmbracelet/crush/internal/ui/rtl"
 	"github.com/charmbracelet/crush/internal/ui/styles"
 	"github.com/charmbracelet/x/ansi"
 )
@@ -103,7 +104,7 @@ func todoPill(todos []session.Todo, spinnerView string, panelFocused bool, t *st
 			if ansi.StringWidth(taskText) > taskWidth {
 				taskText = ansi.Truncate(taskText, taskWidth-1, "…")
 			}
-			content += "  " + t.Pills.TodoCurrentTask.Render(taskText)
+			content += "  " + rtl.Render(t.Pills.TodoCurrentTask.Render(taskText))
 		}
 	} else {
 		content = fmt.Sprintf("%s %s", label, progress)

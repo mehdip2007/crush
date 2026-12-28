@@ -67,6 +67,7 @@ import (
 	"github.com/charmbracelet/crush/internal/ui/keyhint"
 	"github.com/charmbracelet/crush/internal/ui/logo"
 	"github.com/charmbracelet/crush/internal/ui/notification"
+	"github.com/charmbracelet/crush/internal/ui/rtl"
 	"github.com/charmbracelet/crush/internal/ui/styles"
 	"github.com/charmbracelet/crush/internal/ui/util"
 	"github.com/charmbracelet/crush/internal/usage"
@@ -823,6 +824,7 @@ func New(com *common.Common, initialSessionID string, continueLast bool) *UI {
 	// show pictures (default on)
 	ui.imagesEnabled = opts.TUI.ImagesEnabled()
 	ui.chat.showImages = ui.imagesEnabled
+	ui.applyRTLMode()
 
 	return ui
 }
@@ -895,6 +897,9 @@ func (m *UI) Init() tea.Cmd {
 	// TTL backstop in mcp.go converge on the settled states instead.
 	if cmd := m.requestMCPRefresh(); cmd != nil {
 		cmds = append(cmds, cmd)
+	}
+	if rtl.Enabled() {
+		cmds = append(cmds, rtlTerminalCmd())
 	}
 	return tea.Batch(cmds...)
 }
@@ -1154,6 +1159,9 @@ func (m *UI) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.sendProgressBar = slices.Contains(msg, "WT_SESSION")
 		}
 		cmds = append(cmds, common.QueryCmd(uv.Environ(msg)))
+		// The terminal's name settles whether it orders right-to-left
+		// text itself.
+		cmds = append(cmds, m.applyRTLMode())
 	case tea.ModeReportMsg:
 		m.updateNotificationBackend()
 	case tea.FocusMsg:
@@ -1617,7 +1625,11 @@ func (m *UI) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if !m.sendProgressBar {
 			m.sendProgressBar = xstrings.ContainsAnyOf(termVersion, "ghostty", "iterm2", "rio")
 		}
-		return m, nil
+		// A terminal that names itself may be one that orders
+		// right-to-left text itself.
+		return m, m.applyRTLMode()
+	case rtlReapplyMsg:
+		return m, rtlTerminalCmd()
 	case previewCheckpointMsg:
 		cmds = append(cmds, m.showCheckpointPreview(msg))
 	case discardPreviewMsg:
@@ -3815,7 +3827,7 @@ func (m *UI) handleKeyPressMsg(msg tea.KeyPressMsg) tea.Cmd {
 				cmds = append(cmds, util.ReportWarn("Agent is busy, please wait..."))
 				return true
 			}
-			cmds = append(cmds, tea.Suspend)
+			cmds = append(cmds, lendTerminal(tea.Suspend))
 			return true
 		case key.Matches(msg, m.keyMap.ToggleYolo):
 			if m.mode == uiInputModePlan {
@@ -4524,7 +4536,7 @@ func (m *UI) drawBackdrop(scr uv.Screen, area uv.Rectangle) *tea.Cursor {
 		}
 
 		if m.textarea.Focused() {
-			cur := m.textarea.Cursor()
+			cur := m.editorCursor()
 			cur.X++                            // Adjust for app margins
 			cur.Y += m.layout.editor.Min.Y + 1 // Offset for attachments row
 			return cur
@@ -5157,14 +5169,14 @@ func (m *UI) forwardMouseToTextarea(msg tea.MouseMsg) (bool, tea.Cmd) {
 	switch msg.(type) {
 	case tea.MouseClickMsg:
 		m.textareaMouseSelecting = true
-		m.textarea.BeginSelection(rel.X, rel.Y)
+		m.textarea.BeginSelection(m.editorColumn(rel.X, rel.Y), rel.Y)
 		m.syncCompletionsToCursor()
 		return true, nil
 	case tea.MouseMotionMsg:
 		if !m.textareaMouseSelecting {
 			return true, nil
 		}
-		m.textarea.ExtendSelection(rel.X, rel.Y)
+		m.textarea.ExtendSelection(m.editorColumn(rel.X, rel.Y), rel.Y)
 		m.syncCompletionsToCursor()
 		return true, nil
 	case tea.MouseReleaseMsg:
@@ -5592,13 +5604,13 @@ func (m *UI) openEditor(value string) tea.Cmd {
 	if err != nil {
 		return util.ReportError(err)
 	}
-	return tea.ExecProcess(cmd, func(err error) tea.Msg {
+	return lendTerminal(tea.ExecProcess(cmd, func(err error) tea.Msg {
 		defer func() {
 			_ = os.Remove(tmpPath)
 		}()
 
 		return editorClosedMsg(tmpPath, err)
-	})
+	}))
 }
 
 // editorClosedMsg returns the message for an editor that ended with err. Exit
@@ -5703,20 +5715,20 @@ func (m *UI) toggleModeAndReport(target permission.PermissionMode) tea.Cmd {
 // permission mode, or whether plan or bang mode is enabled.
 func (m *UI) setEditorPrompt(mode permission.PermissionMode) {
 	if m.bangMode {
-		m.textarea.SetPromptFunc(4, m.bangPromptFunc)
+		m.textarea.SetPromptFunc(editorPromptWidth, m.bangPromptFunc)
 		return
 	}
 	if m.mode == uiInputModePlan {
-		m.textarea.SetPromptFunc(4, m.planPromptFunc)
+		m.textarea.SetPromptFunc(editorPromptWidth, m.planPromptFunc)
 		return
 	}
 	switch mode {
 	case permission.PermissionModeSysadmin:
-		m.textarea.SetPromptFunc(4, m.sysadminPromptFunc)
+		m.textarea.SetPromptFunc(editorPromptWidth, m.sysadminPromptFunc)
 	case permission.PermissionModeYolo:
-		m.textarea.SetPromptFunc(4, m.yoloPromptFunc)
+		m.textarea.SetPromptFunc(editorPromptWidth, m.yoloPromptFunc)
 	default:
-		m.textarea.SetPromptFunc(4, m.normalPromptFunc)
+		m.textarea.SetPromptFunc(editorPromptWidth, m.normalPromptFunc)
 	}
 }
 
@@ -6086,7 +6098,7 @@ func (m *UI) attachResource(item completions.ResourceCompletionValue, name strin
 
 // completionsPosition returns the X and Y position for the completions popup.
 func (m *UI) completionsPosition() image.Point {
-	cur := m.textarea.Cursor()
+	cur := m.editorCursor()
 	if cur == nil {
 		return image.Point{
 			X: m.layout.editor.Min.X,
@@ -6239,7 +6251,8 @@ func (m *UI) renderEditorView(width int) string {
 	}
 	return strings.Join([]string{
 		attachmentsView,
-		common.TextareaView(m.textarea),
+		// The prompt keeps its column; only the typed text is ordered.
+		rtl.RenderPrompted(common.TextareaView(m.textarea), editorPromptWidth),
 		"", // margin at bottom of editor
 	}, "\n")
 }
@@ -8019,7 +8032,7 @@ func (m *UI) drawSessionDetails(scr uv.Screen, area uv.Rectangle) {
 	width := area.Dx() - s.CompactDetails.View.GetHorizontalFrameSize()
 	height := area.Dy() - s.CompactDetails.View.GetVerticalFrameSize()
 
-	title := s.CompactDetails.Title.Width(width).MaxHeight(2).Render(m.session.Title)
+	title := rtl.Render(s.CompactDetails.Title.Width(width).MaxHeight(2).Render(m.session.Title))
 	version := s.CompactDetails.Version.Width(width).AlignHorizontal(lipgloss.Right).Render(version.Version)
 
 	// Spacers go first when the terminal is short, so the sections keep

@@ -6,6 +6,7 @@ import (
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/crush/internal/question"
+	"github.com/charmbracelet/crush/internal/ui/rtl"
 	"github.com/charmbracelet/crush/internal/ui/styles"
 	uv "github.com/charmbracelet/ultraviolet"
 )
@@ -194,5 +195,5 @@ func (d *MultiChoice) renderItem(i int, ch question.Choice, active bool, innerWi
 		check = d.Styles.Editor.QuestionCheckOn.Render() + " "
 	}
 	barWidth := 2 // "┃ " or "  ", applied by buildLines
-	return strings.Join(wrapHanging(ch.Label, innerWidth-barWidth, check, style), "\n")
+	return rtl.Render(strings.Join(wrapHanging(ch.Label, innerWidth-barWidth, check, style), "\n"))
 }

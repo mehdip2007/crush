@@ -12,6 +12,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/crush/internal/question"
 	"github.com/charmbracelet/crush/internal/ui/common"
+	"github.com/charmbracelet/crush/internal/ui/rtl"
 	"github.com/charmbracelet/crush/internal/ui/styles"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
@@ -279,7 +280,7 @@ const questionGutter = "  "
 // first word rather than back at the left edge.
 func questionHeader(sty *styles.Styles, focused bool, text string, width int) string {
 	icon := questionIconPrompt(sty, focused)
-	return strings.Join(wrapHanging(text, width, icon, sty.Editor.QuestionUnselected), "\n")
+	return rtl.Render(strings.Join(wrapHanging(text, width, icon, sty.Editor.QuestionUnselected), "\n"))
 }
 
 // questionDescription renders a question's markdown description at
@@ -293,7 +294,7 @@ func questionDescription(sty *styles.Styles, desc string, width int) string {
 	out, err := r.Render(desc)
 	mu.Unlock()
 	if err != nil {
-		out = ansi.Wrap(desc, inner, "")
+		out = rtl.Render(ansi.Wrap(desc, inner, ""))
 	}
 	lines := strings.Split(strings.TrimSuffix(out, "\n"), "\n")
 	for i, l := range lines {
@@ -362,7 +363,7 @@ func (c *choiceList) buildLines(innerWidth int, fillInPrefix string, itemFn choi
 		}
 		hang(itemFn(i, ch, active, innerWidth))
 		if ch.Description != "" {
-			hang(bodyStyle.Render(ansi.Wrap(ch.Description, innerWidth-lipgloss.Width(bar), "")))
+			hang(rtl.Render(bodyStyle.Render(ansi.Wrap(ch.Description, innerWidth-lipgloss.Width(bar), ""))))
 		}
 
 		// Inline note editor or saved note for this choice.

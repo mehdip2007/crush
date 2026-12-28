@@ -195,6 +195,7 @@ Option keys are kebab-case in `crushrc` and snake_case under `options` in
 | `option ui scrollbar`                | `options.tui.scrollbar`                     |
 | `option ui exit-banner`              | `options.tui.exit_banner`                   |
 | `option ui timestamps`               | `options.tui.timestamps`                    |
+| `option ui rtl`                      | `options.tui.rtl`                           |
 | `option ui completions-max-depth`    | `options.tui.completions.max_depth`         |
 | `option ui completions-max-items`    | `options.tui.completions.max_items`         |
 
@@ -400,6 +401,12 @@ Available Keys:
                                 hint, none hides it entirely
   timestamps 12h|24h|off        choose the completion timestamp format (default
                                 24h); off hides the timestamp
+  rtl auto|on|off               how right-to-left text (Persian, Arabic, Hebrew)
+                                is laid out: auto orders it unless the terminal
+                                is known to order it itself (default), on always
+                                orders it, off leaves it to the terminal. While
+                                Crush orders text it asks the terminal not to
+                                (VTE terminals such as Tilix honor this)
   completions-max-depth int     maximum directory depth shown by completions
   completions-max-items int     maximum items returned to completions
 ```
@@ -419,6 +426,7 @@ option ui images false
 option ui scrollbar always
 option ui exit-banner compact
 option ui timestamps 12h
+option ui rtl auto
 option ui completions-max-depth 4
 option ui completions-max-items 200
 ```
@@ -437,6 +445,7 @@ option ui completions-max-items 200
       "scrollbar": "always",
       "exit_banner": "compact",
       "timestamps": "12h",
+      "rtl": "auto",
       "completions": {
         "max_depth": 4,
         "max_items": 200

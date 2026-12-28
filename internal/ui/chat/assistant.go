@@ -17,6 +17,7 @@ import (
 	"github.com/charmbracelet/crush/internal/ui/anim"
 	"github.com/charmbracelet/crush/internal/ui/common"
 	"github.com/charmbracelet/crush/internal/ui/list"
+	"github.com/charmbracelet/crush/internal/ui/rtl"
 	"github.com/charmbracelet/crush/internal/ui/styles"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
@@ -1152,11 +1153,11 @@ func (a *AssistantMessageItem) renderError(width int) string {
 	}
 	errTag := a.sty.Messages.ErrorTag.Render(tagLabel)
 	truncated := ansi.Truncate(titleText, width-2-lipgloss.Width(errTag), "...")
-	title := fmt.Sprintf("%s %s", errTag, a.sty.Messages.ErrorTitle.Render(truncated))
+	title := fmt.Sprintf("%s %s", errTag, rtl.Render(a.sty.Messages.ErrorTitle.Render(truncated)))
 	if detailsText == "" {
 		return title
 	}
-	details := a.sty.Messages.ErrorDetails.Width(width - 2).Render(detailsText)
+	details := rtl.Render(a.sty.Messages.ErrorDetails.Width(width - 2).Render(detailsText))
 	return fmt.Sprintf("%s\n\n%s", title, details)
 }
 

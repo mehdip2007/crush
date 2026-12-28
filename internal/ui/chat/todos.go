@@ -9,6 +9,7 @@ import (
 	"github.com/charmbracelet/crush/internal/agent/tools"
 	"github.com/charmbracelet/crush/internal/message"
 	"github.com/charmbracelet/crush/internal/session"
+	"github.com/charmbracelet/crush/internal/ui/rtl"
 	"github.com/charmbracelet/crush/internal/ui/styles"
 	"github.com/charmbracelet/x/ansi"
 )
@@ -163,8 +164,9 @@ func FormatTodosList(sty *styles.Styles, todos []session.Todo, inProgressIcon st
 		if todo.Status == session.TodoStatusInProgress && todo.ActiveForm != "" {
 			text = todo.ActiveForm
 		}
-		line := prefix + textStyle.Render(text)
-		line = ansi.Truncate(line, width, "…")
+		// The text is cut before it is ordered, so the cut takes its end.
+		body := ansi.Truncate(textStyle.Render(text), max(0, width-ansi.StringWidth(prefix)), "…")
+		line := ansi.Truncate(prefix+rtl.Render(body), width, "…")
 
 		lines = append(lines, line)
 	}

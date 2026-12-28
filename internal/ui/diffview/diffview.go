@@ -12,6 +12,7 @@ import (
 	"github.com/aymanbagabas/go-udiff"
 	"github.com/charmbracelet/crush/internal/ansiext"
 	"github.com/charmbracelet/crush/internal/diff"
+	"github.com/charmbracelet/crush/internal/ui/rtl"
 	"github.com/charmbracelet/crush/internal/ui/xchroma"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/zeebo/xxh3"
@@ -457,7 +458,7 @@ outer:
 					b.WriteString(ls.LineNumber.Render(pad("…", dv.afterNumDigits)))
 				}
 				content := ansi.Truncate("  "+dv.fileName, dv.fullCodeWidth, "…")
-				b.WriteString(ls.Code.Width(dv.fullCodeWidth).Render(content))
+				b.WriteString(rtl.Render(ls.Code.Width(dv.fullCodeWidth).Render(content)))
 				b.WriteString("\n")
 			}
 			printedLines++
@@ -469,7 +470,7 @@ outer:
 				b.WriteString(ls.LineNumber.Render(pad("…", dv.afterNumDigits)))
 			}
 			content := ansi.Truncate(dv.hunkLineFor(h), dv.fullCodeWidth, "…")
-			b.WriteString(ls.Code.Width(dv.fullCodeWidth).Render(content))
+			b.WriteString(rtl.Render(ls.Code.Width(dv.fullCodeWidth).Render(content)))
 			b.WriteString("\n")
 		}
 		printedLines++
@@ -510,7 +511,7 @@ outer:
 						b.WriteString(ls.LineNumber.Render(pad(afterLine, dv.afterNumDigits)))
 					}
 					b.WriteString(fullContentStyle.Render(
-						ls.Code.Width(dv.fullCodeWidth).Render(ternary(leadingEllipsis, " …", "  ") + content),
+						rtl.Render(ls.Code.Width(dv.fullCodeWidth).Render(ternary(leadingEllipsis, " …", "  ") + content)),
 					))
 				}
 				beforeLine++
@@ -525,7 +526,7 @@ outer:
 					}
 					b.WriteString(fullContentStyle.Render(
 						ls.Symbol.Render(ternary(leadingEllipsis, "+…", "+ ")) +
-							ls.Code.Width(dv.codeWidth).Render(content),
+							rtl.Render(ls.Code.Width(dv.codeWidth).Render(content)),
 					))
 				}
 				afterLine++
@@ -539,7 +540,7 @@ outer:
 					}
 					b.WriteString(fullContentStyle.Render(
 						ls.Symbol.Render(ternary(leadingEllipsis, "-…", "- ")) +
-							ls.Code.Width(dv.codeWidth).Render(content),
+							rtl.Render(ls.Code.Width(dv.codeWidth).Render(content)),
 					))
 				}
 				beforeLine++
@@ -583,7 +584,7 @@ outer:
 					b.WriteString(ls.LineNumber.Render(pad("…", dv.beforeNumDigits)))
 				}
 				content := ansi.Truncate("  "+dv.fileName, dv.fullCodeWidth, "…")
-				b.WriteString(ls.Code.Width(dv.fullCodeWidth).Render(content))
+				b.WriteString(rtl.Render(ls.Code.Width(dv.fullCodeWidth).Render(content)))
 				if dv.lineNumbers {
 					b.WriteString(ls.LineNumber.Render(pad("…", dv.afterNumDigits)))
 				}
@@ -598,7 +599,7 @@ outer:
 				b.WriteString(ls.LineNumber.Render(pad("…", dv.beforeNumDigits)))
 			}
 			content := ansi.Truncate(dv.hunkLineFor(dv.unified.Hunks[i]), dv.fullCodeWidth, "…")
-			b.WriteString(ls.Code.Width(dv.fullCodeWidth).Render(content))
+			b.WriteString(rtl.Render(ls.Code.Width(dv.fullCodeWidth).Render(content)))
 			if dv.lineNumbers {
 				b.WriteString(ls.LineNumber.Render(pad("…", dv.afterNumDigits)))
 			}
@@ -664,7 +665,7 @@ outer:
 						b.WriteString(ls.LineNumber.Render(pad(beforeLine, dv.beforeNumDigits)))
 					}
 					b.WriteString(beforeFullContentStyle.Render(
-						ls.Code.Width(dv.fullCodeWidth).Render(ternary(leadingEllipsis, " …", "  ") + content),
+						rtl.Render(ls.Code.Width(dv.fullCodeWidth).Render(ternary(leadingEllipsis, " …", "  ") + content)),
 					))
 				}
 				beforeLine++
@@ -677,7 +678,7 @@ outer:
 					}
 					b.WriteString(beforeFullContentStyle.Render(
 						ls.Symbol.Render(ternary(leadingEllipsis, "-…", "- ")) +
-							ls.Code.Width(dv.codeWidth).Render(content),
+							rtl.Render(ls.Code.Width(dv.codeWidth).Render(content)),
 					))
 				}
 				beforeLine++
@@ -702,7 +703,7 @@ outer:
 						b.WriteString(ls.LineNumber.Render(pad(afterLine, dv.afterNumDigits)))
 					}
 					b.WriteString(afterFullContentStyle.Render(
-						ls.Code.Width(dv.fullCodeWidth + btoi(dv.extraColOnAfter)).Render(ternary(leadingEllipsis, " …", "  ") + content),
+						rtl.Render(ls.Code.Width(dv.fullCodeWidth + btoi(dv.extraColOnAfter)).Render(ternary(leadingEllipsis, " …", "  ") + content)),
 					))
 				}
 				afterLine++
@@ -715,7 +716,7 @@ outer:
 					}
 					b.WriteString(afterFullContentStyle.Render(
 						ls.Symbol.Render(ternary(leadingEllipsis, "+…", "+ ")) +
-							ls.Code.Width(dv.codeWidth+btoi(dv.extraColOnAfter)).Render(content),
+							rtl.Render(ls.Code.Width(dv.codeWidth+btoi(dv.extraColOnAfter)).Render(content)),
 					))
 				}
 				afterLine++

@@ -900,6 +900,9 @@ func (c *Config) NormalizeOptions() {
 	if c.Options.TUI.Timestamps == "" {
 		c.Options.TUI.Timestamps = TimestampFormat24Hour
 	}
+	if c.Options.TUI.RTL == "" {
+		c.Options.TUI.RTL = RTLAuto
+	}
 }
 
 func (c *Config) setDefaults(workingDir, dataDir string) {

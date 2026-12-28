@@ -43,6 +43,7 @@ import (
 	"github.com/charmbracelet/crush/internal/ui/common"
 	"github.com/charmbracelet/crush/internal/ui/exitbanner"
 	ui "github.com/charmbracelet/crush/internal/ui/model"
+	"github.com/charmbracelet/crush/internal/ui/rtl"
 	"github.com/charmbracelet/crush/internal/ui/styles"
 	"github.com/charmbracelet/crush/internal/version"
 	"github.com/charmbracelet/crush/internal/workspace"
@@ -213,6 +214,10 @@ crush --continue
 			slog.Warn("Failed to detach stderr from the terminal", "error", err)
 		}
 		_, err = program.Run()
+		// Give ordering right-to-left text back to the terminal.
+		if rtl.Enabled() {
+			_, _ = os.Stdout.WriteString(rtl.TerminalMode(false))
+		}
 		restoreStderr()
 		if err != nil {
 			event.Error(err)
