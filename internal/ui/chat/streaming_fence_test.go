@@ -5,7 +5,6 @@ import (
 	"strings"
 	"testing"
 
-	"charm.land/glamour/v2"
 	"github.com/charmbracelet/crush/internal/message"
 	"github.com/charmbracelet/crush/internal/ui/common"
 	"github.com/charmbracelet/crush/internal/ui/styles"
@@ -66,7 +65,7 @@ func TestStreamingOpenFenceMatchesFullRender(t *testing.T) {
 	}
 	// Nowhere in these can a block be split without a wrong color.
 	unsettled := map[string]bool{"json without blank lines": true, "code on one line": true}
-	renderers := map[string]*glamour.TermRenderer{
+	renderers := map[string]common.Renderer{
 		"chat":  common.MarkdownRenderer(&sty, 83),
 		"quiet": common.QuietMarkdownRenderer(&sty, 83),
 		"plan":  common.PlanMarkdownRenderer(&sty, 83),

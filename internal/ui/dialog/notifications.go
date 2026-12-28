@@ -160,7 +160,7 @@ func (n *Notifications) HandleMsg(msg tea.Msg) Action {
 
 // Cursor returns the cursor position relative to the dialog.
 func (n *Notifications) Cursor() *tea.Cursor {
-	return InputCursor(n.com.Styles, n.input.Cursor())
+	return InputCursor(n.com.Styles, common.TextInputCursor(n.input))
 }
 
 // Draw implements [Dialog].

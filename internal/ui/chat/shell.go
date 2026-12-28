@@ -11,6 +11,7 @@ import (
 	"github.com/charmbracelet/crush/internal/ui/anim"
 	"github.com/charmbracelet/crush/internal/ui/common"
 	"github.com/charmbracelet/crush/internal/ui/list"
+	"github.com/charmbracelet/crush/internal/ui/rtl"
 	"github.com/charmbracelet/crush/internal/ui/styles"
 	"github.com/charmbracelet/x/ansi"
 )
@@ -376,7 +377,7 @@ func (s *ShellItem) renderShell(width int) string {
 		if s.xOffset > 0 && strings.TrimSpace(truncated) != "" {
 			truncated = "…" + truncated
 		}
-		body.WriteString(s.sty.Messages.ShellOutput.Render(truncated))
+		body.WriteString(rtl.Render(s.sty.Messages.ShellOutput.Render(truncated)))
 		body.WriteString("\n")
 	}
 

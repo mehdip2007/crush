@@ -250,7 +250,7 @@ func (c *Commands) InitialCmd() tea.Cmd {
 
 // Cursor returns the cursor position relative to the dialog.
 func (c *Commands) Cursor() *tea.Cursor {
-	return InputCursor(c.com.Styles, c.input.Cursor())
+	return InputCursor(c.com.Styles, common.TextInputCursor(c.input))
 }
 
 // commandsRadioView generates the command type selector radio buttons.

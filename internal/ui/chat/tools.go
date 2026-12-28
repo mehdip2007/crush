@@ -24,6 +24,7 @@ import (
 	"github.com/charmbracelet/crush/internal/ui/common"
 	"github.com/charmbracelet/crush/internal/ui/diffview"
 	"github.com/charmbracelet/crush/internal/ui/list"
+	"github.com/charmbracelet/crush/internal/ui/rtl"
 	"github.com/charmbracelet/crush/internal/ui/styles"
 	"github.com/charmbracelet/x/ansi"
 )
@@ -919,7 +920,7 @@ func toolErrorBlock(sty *styles.Styles, result *message.ToolResult, width int, e
 		if i == 0 {
 			lead = tag + " "
 		}
-		out[i] = lead + msgStyle.Render(ln)
+		out[i] = lead + rtl.Render(msgStyle.Render(ln))
 	}
 	if hidden > 0 {
 		out = append(out, sty.Tool.ContentTruncation.
@@ -982,7 +983,7 @@ func toolParamList(sty *styles.Styles, main string, pairs []string, width int, o
 		output = strings.ReplaceAll(output, "\n", " ")
 	}
 	if width >= 0 && (opts == nil || !opts.ExpandedContent || opts.Compact) {
-		return sty.Tool.ParamMain.Render(ansi.Truncate(output, width, "…"))
+		return rtl.Render(sty.Tool.ParamMain.Render(ansi.Truncate(output, width, "…")))
 	}
 	if opts != nil && opts.ExpandedContent && width > 0 && lipgloss.Width(output) > width {
 		// Let Lip Gloss do the wrapping rather than wrapping and styling in
@@ -993,9 +994,9 @@ func toolParamList(sty *styles.Styles, main string, pairs []string, width int, o
 		// style. Hard-wrapping first and styling after would emit only the
 		// parameter colour there and drop the highlight; styling first and
 		// hard-wrapping after would emit nothing there and drop both.
-		return capLineWidths(sty.Tool.ParamMain.Width(width).Render(output), width)
+		return rtl.Render(capLineWidths(sty.Tool.ParamMain.Width(width).Render(output), width))
 	}
-	return sty.Tool.ParamMain.Render(output)
+	return rtl.Render(sty.Tool.ParamMain.Render(output))
 }
 
 // capLineWidths holds every line of s to width.
@@ -1097,7 +1098,7 @@ func renderPlainToolOutput(sty *styles.Styles, content string, width int, expand
 		if lipgloss.Width(ln) > width {
 			ln = ansi.Truncate(ln, width, "…")
 		}
-		out = append(out, sty.Tool.ContentLine.Width(width).Render(ln))
+		out = append(out, rtl.Render(sty.Tool.ContentLine.Width(width).Render(ln)))
 	}
 	if !tail && !expanded && hidden > 0 {
 		out = append(out, sty.Tool.ContentTruncation.
@@ -1149,7 +1150,8 @@ func toolOutputCodeContent(sty *styles.Styles, path, content string, offset, wid
 			Width(codeWidth).
 			Render(ln)
 
-		out = append(out, lipgloss.JoinHorizontal(lipgloss.Left, lineNum, codeLine))
+		// The line number keeps its column.
+		out = append(out, lipgloss.JoinHorizontal(lipgloss.Left, lineNum, rtl.Render(codeLine)))
 	}
 
 	// Add truncation message if needed.

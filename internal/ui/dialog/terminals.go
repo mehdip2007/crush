@@ -174,7 +174,7 @@ func (d *Terminals) HandleMsg(msg tea.Msg) Action {
 
 // Cursor returns the cursor position relative to the dialog.
 func (d *Terminals) Cursor() *tea.Cursor {
-	return InputCursor(d.com.Styles, d.input.Cursor())
+	return InputCursor(d.com.Styles, common.TextInputCursor(d.input))
 }
 
 // Draw implements [Dialog].

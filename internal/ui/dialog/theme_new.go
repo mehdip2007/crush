@@ -91,7 +91,7 @@ func (d *ThemeNew) HandleMsg(msg tea.Msg) Action {
 }
 
 func (d *ThemeNew) Cursor() *tea.Cursor {
-	return InputCursor(d.com.Styles, d.input.Cursor())
+	return InputCursor(d.com.Styles, common.TextInputCursor(d.input))
 }
 
 func (d *ThemeNew) Draw(scr uv.Screen, area uv.Rectangle) *tea.Cursor {

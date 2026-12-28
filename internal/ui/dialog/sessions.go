@@ -303,7 +303,7 @@ func (s *Session) resetMouseClick() {
 
 // Cursor returns the cursor position relative to the dialog.
 func (s *Session) Cursor() *tea.Cursor {
-	return InputCursor(s.com.Styles, s.input.Cursor())
+	return InputCursor(s.com.Styles, common.TextInputCursor(s.input))
 }
 
 // Draw implements [Dialog].

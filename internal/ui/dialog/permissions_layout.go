@@ -11,6 +11,7 @@ import (
 	"github.com/charmbracelet/crush/internal/mcpname"
 	"github.com/charmbracelet/crush/internal/stringext"
 	"github.com/charmbracelet/crush/internal/ui/common"
+	"github.com/charmbracelet/crush/internal/ui/rtl"
 	"github.com/charmbracelet/crush/internal/ui/styles"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
@@ -263,7 +264,7 @@ func (p *Permissions) renderKeyValue(key, value string, width int) string {
 	valueStyle := t.Dialog.Permissions.ValueText
 
 	keyStr := keyStyle.Render(key)
-	valueStr := valueStyle.Width(width - lipgloss.Width(keyStr) - 1).Render(" " + value)
+	valueStr := rtl.Render(valueStyle.Width(width - lipgloss.Width(keyStr) - 1).Render(" " + value))
 
 	return lipgloss.JoinHorizontal(lipgloss.Left, keyStr, valueStr)
 }

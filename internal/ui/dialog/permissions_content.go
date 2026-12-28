@@ -8,6 +8,7 @@ import (
 	"github.com/charmbracelet/crush/internal/agent/tools"
 	"github.com/charmbracelet/crush/internal/fsext"
 	"github.com/charmbracelet/crush/internal/ui/common"
+	"github.com/charmbracelet/crush/internal/ui/rtl"
 )
 
 // maxContentCacheWidths is how many widths of rendered non-diff content
@@ -246,5 +247,5 @@ func (p *Permissions) renderDefaultContent(width int) string {
 // renderContentPanel renders content in a panel with the full width.
 func (p *Permissions) renderContentPanel(content string, width int) string {
 	panelStyle := p.com.Styles.Dialog.ContentPanel
-	return panelStyle.Width(width).Render(content)
+	return rtl.Render(panelStyle.Width(width).Render(content))
 }

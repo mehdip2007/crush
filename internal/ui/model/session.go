@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/charmbracelet/crush/internal/ui/rtl"
+
 	"golang.org/x/sync/errgroup"
 
 	tea "charm.land/bubbletea/v2"
@@ -562,7 +564,7 @@ func fileList(t *styles.Styles, cwd string, filesWithChanges []SessionFile, widt
 		maxPathWidth := max(width-lipgloss.Width(suffix), 0)
 		filePath = ansi.Truncate(filePath, maxPathWidth, "…")
 
-		line := t.Files.Path.Render(filePath)
+		line := rtl.RenderName(t.Files.Path.Render(filePath))
 		if extraContent != "" {
 			line = fmt.Sprintf("%s %s", line, extraContent)
 		}

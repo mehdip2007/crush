@@ -320,7 +320,7 @@ func (m *Models) resetMouseClick() {
 
 // Cursor returns the cursor for the dialog.
 func (m *Models) Cursor() *tea.Cursor {
-	return InputCursor(m.com.Styles, m.input.Cursor())
+	return InputCursor(m.com.Styles, common.TextInputCursor(m.input))
 }
 
 // modelTypeRadioView returns the radio view for model type selection,

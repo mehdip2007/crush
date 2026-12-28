@@ -3,7 +3,6 @@ package chat
 import (
 	"strings"
 
-	"charm.land/glamour/v2"
 	"github.com/charmbracelet/crush/internal/ui/common"
 )
 
@@ -88,7 +87,7 @@ func (s *streamingMarkdown) Reset() {
 // [common.LockMarkdownRenderer] for the entire prefix +
 // trailing render sequence so other goroutines cannot interleave
 // their own Render calls and corrupt goldmark's BlockStack.
-func (s *streamingMarkdown) Render(content string, width int, renderer *glamour.TermRenderer) string {
+func (s *streamingMarkdown) Render(content string, width int, renderer common.Renderer) string {
 	if content != "" && content == s.lastContent && width == s.width {
 		return s.lastRender
 	}
@@ -97,7 +96,7 @@ func (s *streamingMarkdown) Render(content string, width int, renderer *glamour.
 	return out
 }
 
-func (s *streamingMarkdown) render(content string, width int, renderer *glamour.TermRenderer) string {
+func (s *streamingMarkdown) render(content string, width int, renderer common.Renderer) string {
 	mu := common.LockMarkdownRenderer(renderer)
 	mu.Lock()
 	defer mu.Unlock()
@@ -352,7 +351,7 @@ const markdownSentinel = "<!---->\n\n"
 // renderPiece returns the raw render of text as it appears right after
 // stablePrefix in the whole document. It reports false on a render error,
 // and the caller must then render the whole document instead.
-func (s *streamingMarkdown) renderPiece(text string, renderer *glamour.TermRenderer) (string, bool) {
+func (s *streamingMarkdown) renderPiece(text string, renderer common.Renderer) (string, bool) {
 	if text == "" {
 		return "", true
 	}

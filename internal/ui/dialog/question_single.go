@@ -7,6 +7,7 @@ import (
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/crush/internal/question"
+	"github.com/charmbracelet/crush/internal/ui/rtl"
 	"github.com/charmbracelet/crush/internal/ui/styles"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
@@ -202,5 +203,5 @@ func (d *SingleChoice) renderItem(i int, ch question.Choice, active bool, innerW
 		style = d.Styles.Editor.QuestionSelected
 	}
 	barWidth := 2 // "┃ " or "  ", applied by buildLines
-	return style.Render(ansi.Wrap(ch.Label, innerWidth-barWidth, ""))
+	return rtl.Render(style.Render(ansi.Wrap(ch.Label, innerWidth-barWidth, "")))
 }

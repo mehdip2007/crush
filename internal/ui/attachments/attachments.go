@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strconv"
 
+	"github.com/charmbracelet/crush/internal/ui/rtl"
+
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -300,7 +302,7 @@ func (r *Renderer) render(attachments []message.Attachment, deleting, showRemove
 			hintW = lipgloss.Width(r.more(hidden - 1))
 		}
 
-		nameStr := nameStyle.Render(filename)
+		nameStr := rtl.RenderName(nameStyle.Render(filename))
 		chipW := lipgloss.Width(iconStr) + lipgloss.Width(nameStr) + lipgloss.Width(trailingStr)
 
 		if offset+chipW+hintW > width {
@@ -312,7 +314,7 @@ func (r *Renderer) render(attachments []message.Attachment, deleting, showRemove
 			tail := ""
 			room := width - lipgloss.Width(iconStr) - lipgloss.Width(trailingStr) - hintW - nameStyle.GetHorizontalFrameSize()
 			if hidden > 1 && room >= minFilename {
-				nameStr = nameStyle.Render(ansi.Truncate(filename, room, "…"))
+				nameStr = rtl.RenderName(nameStyle.Render(ansi.Truncate(filename, room, "…")))
 				chipW = lipgloss.Width(iconStr) + lipgloss.Width(nameStr) + lipgloss.Width(trailingStr)
 				tail = r.more(hidden - 1)
 			}

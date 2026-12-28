@@ -195,6 +195,24 @@ func TestOption_UIExitBanner(t *testing.T) {
 	require.Contains(t, err.Error(), "expects default, compact, or none")
 }
 
+func TestOption_UIRTL(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "crushrc")
+	jsonBytes, err := LoadShellConfig(t.Context(), path, []byte(`option ui rtl off`), nil)
+	require.NoError(t, err)
+
+	var result map[string]any
+	require.NoError(t, json.Unmarshal(jsonBytes, &result))
+
+	ui := result["options"].(map[string]any)["tui"].(map[string]any)
+	require.Equal(t, "off", ui["rtl"])
+
+	_, err = LoadShellConfig(t.Context(), path, []byte(`option ui rtl maybe`), nil)
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "option ui rtl expects auto, on, or off")
+}
+
 func TestOption_UINerdFonts(t *testing.T) {
 	t.Parallel()
 

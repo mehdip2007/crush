@@ -1058,7 +1058,7 @@ func TestMarkdownSentinel_RendersToNothing(t *testing.T) {
 
 	sty := styles.CharmtonePantera()
 	for _, width := range []int{20, 60, 120} {
-		for name, renderer := range map[string]*glamour.TermRenderer{
+		for name, renderer := range map[string]common.Renderer{
 			"content":  common.MarkdownRenderer(&sty, width),
 			"thinking": common.QuietMarkdownRenderer(&sty, width),
 			"plan":     common.PlanMarkdownRenderer(&sty, width),

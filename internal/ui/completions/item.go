@@ -3,6 +3,8 @@ package completions
 import (
 	"slices"
 
+	"github.com/charmbracelet/crush/internal/ui/rtl"
+
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/crush/internal/ui/list"
 	"github.com/charmbracelet/x/ansi"
@@ -171,6 +173,8 @@ func renderItem(
 		content = lipgloss.StyleRanges(content, ranges...)
 	}
 
+	// Ordered after highlighting, so the highlight moves with its letters.
+	content = rtl.RenderName(content)
 	cache[width] = content
 	return content
 }

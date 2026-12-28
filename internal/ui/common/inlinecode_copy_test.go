@@ -3,7 +3,6 @@ package common
 import (
 	"testing"
 
-	"charm.land/glamour/v2"
 	"github.com/charmbracelet/crush/internal/ui/styles"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/require"
@@ -18,7 +17,7 @@ func TestRenderedInlineCodeHasNoVisibleBackticks(t *testing.T) {
 
 	sty := styles.CharmtonePantera()
 
-	render := func(t *testing.T, r *glamour.TermRenderer, src string) string {
+	render := func(t *testing.T, r Renderer, src string) string {
 		t.Helper()
 		mu := LockMarkdownRenderer(r)
 		mu.Lock()
@@ -28,7 +27,7 @@ func TestRenderedInlineCodeHasNoVisibleBackticks(t *testing.T) {
 		return ansi.Strip(rendered)
 	}
 
-	for name, r := range map[string]*glamour.TermRenderer{
+	for name, r := range map[string]Renderer{
 		"markdown": MarkdownRenderer(&sty, 80),
 		"quiet":    QuietMarkdownRenderer(&sty, 80),
 	} {

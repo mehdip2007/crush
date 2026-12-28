@@ -332,6 +332,7 @@ func TestCrushInfo_TUIOptions(t *testing.T) {
 				Scrollbar:   config.ScrollbarNever,
 				ExitBanner:  config.ExitBannerCompact,
 				Transparent: &transparent,
+				RTL:         config.RTLOn,
 				Completions: config.Completions{MaxDepth: &depth, MaxItems: &items},
 			},
 		},
@@ -339,6 +340,7 @@ func TestCrushInfo_TUIOptions(t *testing.T) {
 
 	output := buildCrushInfo(t.Context(), cfg, nil, nil, nil, nil, nil)
 	require.Contains(t, output, "compact_mode = true")
+	require.Contains(t, output, "rtl = on")
 	require.Contains(t, output, "diff_mode = split")
 	require.Contains(t, output, "scrollbar = never")
 	require.Contains(t, output, "exit_banner = compact")
@@ -357,6 +359,7 @@ func TestCrushInfo_TUIOptionsUnpinnedCompletionsOmitted(t *testing.T) {
 
 	output := buildCrushInfo(t.Context(), cfg, nil, nil, nil, nil, nil)
 	require.Contains(t, output, "transparent = false")
+	require.Contains(t, output, "rtl = auto", "an unset mode is reported as auto")
 	require.NotContains(t, output, "completions_max_depth")
 	require.NotContains(t, output, "completions_max_items")
 }

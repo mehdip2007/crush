@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/crush/internal/ui/common"
+	"github.com/charmbracelet/crush/internal/ui/rtl"
 	"github.com/charmbracelet/crush/internal/ui/styles"
 	uv "github.com/charmbracelet/ultraviolet"
 )
@@ -177,7 +178,7 @@ func (e *questionEditor) drawFillIn(lines *[]contentLine, innerWidth int, bar, f
 
 	if isActive && e.fillIn.Focused() {
 		e.fillIn.SetWidth(innerWidth - 2 - prefixWidth)
-		for j, tl := range hangIndent(fillPrefix, strings.Split(common.TextareaView(e.fillIn), "\n")) {
+		for j, tl := range hangIndent(fillPrefix, strings.Split(common.OrderedTextareaView(e.fillIn), "\n")) {
 			// The prompt leads only the first row, but the bar runs the
 			// whole height: a typed answer that spans lines is one item,
 			// and a gutter that stops partway reads as several.
@@ -194,7 +195,7 @@ func (e *questionEditor) drawFillIn(lines *[]contentLine, innerWidth int, bar, f
 		}
 		// Wrap the saved answer under its prompt so a long one stays
 		// readable instead of being clipped at the edge.
-		for _, ln := range wrapHanging(val, innerWidth-lipgloss.Width(bar), fillPrefix, style) {
+		for _, ln := range orderedLines(wrapHanging(val, innerWidth-lipgloss.Width(bar), fillPrefix, style)) {
 			*lines = append(*lines, contentLine{text: bar + ln, cursorItem: isActive, choiceIdx: -1})
 		}
 		return
@@ -213,7 +214,7 @@ func (e *questionEditor) drawNote(lines *[]contentLine, innerWidth int, bar, not
 	if isEditing && e.noteEditor.Focused() {
 		prefixWidth := lipgloss.Width(notePrefix)
 		e.noteEditor.SetWidth(innerWidth - 2 - prefixWidth)
-		for j, tl := range hangIndent(notePrefix, strings.Split(common.TextareaView(e.noteEditor), "\n")) {
+		for j, tl := range hangIndent(notePrefix, strings.Split(common.OrderedTextareaView(e.noteEditor), "\n")) {
 			// As with the fill-in: prompt on the first row, bar on all
 			// of them.
 			*lines = append(*lines, contentLine{text: bar + tl, noteRow: j == 0, cursorItem: true, choiceIdx: -1})
@@ -222,7 +223,7 @@ func (e *questionEditor) drawNote(lines *[]contentLine, innerWidth int, bar, not
 	}
 
 	if saved, ok := e.notes[noteKey]; ok && saved != "" {
-		for _, ln := range wrapHanging(saved, innerWidth-lipgloss.Width(bar), notePrefix, noteStyle) {
+		for _, ln := range orderedLines(wrapHanging(saved, innerWidth-lipgloss.Width(bar), notePrefix, noteStyle)) {
 			*lines = append(*lines, contentLine{text: bar + ln, cursorItem: isActive, choiceIdx: -1})
 		}
 	}
@@ -246,7 +247,7 @@ func (e *questionEditor) fillInCursor(screenRow, areaMinX, prefixWidth int) *tea
 	if !e.fillIn.Focused() {
 		return nil
 	}
-	tc := e.fillIn.Cursor()
+	tc := common.TextareaCursor(e.fillIn)
 	if tc == nil {
 		return nil
 	}
@@ -261,7 +262,7 @@ func (e *questionEditor) noteCursor(screenRow, areaMinX, prefixWidth int) *tea.C
 	if !e.noteEditor.Focused() {
 		return nil
 	}
-	tc := e.noteEditor.Cursor()
+	tc := common.TextareaCursor(e.noteEditor)
 	if tc == nil {
 		return nil
 	}
@@ -279,14 +280,14 @@ func (e *questionEditor) standaloneNoteLines(width int, noteKey string) (lines [
 	if e.activeNoteKey != "" && e.noteEditor.Focused() {
 		prefixWidth := lipgloss.Width(notePrefix)
 		e.noteEditor.SetWidth(width - 2 - prefixWidth)
-		if tc := e.noteEditor.Cursor(); tc != nil {
+		if tc := common.TextareaCursor(e.noteEditor); tc != nil {
 			tc.X += prefixWidth
 			cur = tc
 		}
-		return hangIndent(notePrefix, strings.Split(common.TextareaView(e.noteEditor), "\n")), cur
+		return hangIndent(notePrefix, strings.Split(common.OrderedTextareaView(e.noteEditor), "\n")), cur
 	}
 	if saved, ok := e.notes[noteKey]; ok && saved != "" {
-		return wrapHanging(saved, width, notePrefix, e.Styles.Editor.QuestionNote), nil
+		return orderedLines(wrapHanging(saved, width, notePrefix, e.Styles.Editor.QuestionNote)), nil
 	}
 	return nil, nil
 }
@@ -301,12 +302,12 @@ func (e *questionEditor) drawStandaloneNote(scr uv.Screen, area uv.Rectangle, y 
 		y++
 		prefixWidth := lipgloss.Width(notePrefix)
 		e.noteEditor.SetWidth(area.Dx() - 2 - prefixWidth)
-		noteView := common.TextareaView(e.noteEditor)
+		noteView := common.OrderedTextareaView(e.noteEditor)
 		var cur *tea.Cursor
 		for j, text := range hangIndent(notePrefix, strings.Split(noteView, "\n")) {
 			lines := drawStyledText(scr, image.Rect(area.Min.X, y, area.Max.X, y+1), text)
 			if j == 0 {
-				if tc := e.noteEditor.Cursor(); tc != nil {
+				if tc := common.TextareaCursor(e.noteEditor); tc != nil {
 					tc.X += prefixWidth
 					tc.Y += y - area.Min.Y
 					cur = tc
@@ -320,11 +321,19 @@ func (e *questionEditor) drawStandaloneNote(scr uv.Screen, area uv.Rectangle, y 
 	if saved, ok := e.notes[noteKey]; ok && saved != "" {
 		y++
 		noteStyle := e.Styles.Editor.QuestionNote
-		for _, ln := range wrapHanging(saved, area.Dx(), notePrefix, noteStyle) {
+		for _, ln := range orderedLines(wrapHanging(saved, area.Dx(), notePrefix, noteStyle)) {
 			drawStyledText(scr, image.Rect(area.Min.X, y, area.Max.X, y+1), ln)
 			y++
 		}
 	}
 
 	return nil, y
+}
+
+// orderedLines orders the right-to-left text of rows for display.
+func orderedLines(lines []string) []string {
+	for i, line := range lines {
+		lines[i] = rtl.Render(line)
+	}
+	return lines
 }

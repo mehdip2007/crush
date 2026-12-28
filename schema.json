@@ -1550,6 +1550,16 @@
           "type": "boolean",
           "description": "Show pictures the agent views in the TUI. Terminals without graphics support get colored half blocks",
           "default": true
+        },
+        "rtl": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "on",
+            "off"
+          ],
+          "description": "How the TUI lays out right-to-left text such as Persian, Arabic and Hebrew. auto orders it unless the terminal is known to order it itself, on always orders it for a terminal that does not, off leaves it to the terminal.",
+          "default": "auto"
         }
       },
       "additionalProperties": false,

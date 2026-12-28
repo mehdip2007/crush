@@ -198,6 +198,7 @@ var safeFields = map[string]bool{
 	"config.TUIOptions.ActiveTheme":               true,
 	"config.TUIOptions.DiffMode":                  true,
 	"config.TUIOptions.ExitBanner":                true,
+	"config.TUIOptions.RTL":                       true,
 	"config.TUIOptions.Scrollbar":                 true,
 	"config.TUIOptions.Timestamps":                true,
 	"hooks.HookConfig.Command":                    true,

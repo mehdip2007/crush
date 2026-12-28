@@ -123,7 +123,7 @@ func (m *Pinentry) Draw(scr uv.Screen, area uv.Rectangle) *tea.Cursor {
 	}.fit(area.Dy() - t.Dialog.View.GetVerticalFrameSize())
 
 	view := t.Dialog.View.Width(m.width).Render(content)
-	cur := InputCursor(t, m.input.Cursor())
+	cur := InputCursor(t, common.TextInputCursor(m.input))
 	if cur != nil {
 		// InputCursor assumes the input, with its top margin, sits right
 		// under the title; the layout places the input and its margin.

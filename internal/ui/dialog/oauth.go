@@ -382,7 +382,7 @@ func (m *OAuth) body(innerWidth int) []authPart {
 				Render("Declined or browser didn't connect? Enter the code from the page:")))
 			var cur *tea.Cursor
 			if m.codeInput.Focused() {
-				cur = m.codeInput.Cursor()
+				cur = common.TextInputCursor(m.codeInput)
 			}
 			parts = append(parts, authInputParts(t, common.TextInputView(m.codeInput), cur)...)
 		}

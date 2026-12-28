@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/charmbracelet/crush/internal/ui/rtl"
+
 	"charm.land/lipgloss/v2"
 	"charm.land/x/nerdfont"
 	"github.com/charmbracelet/crush/internal/agent/hyper"
@@ -225,7 +227,7 @@ func Status(t *styles.Styles, opts StatusOpts, width int) string {
 		}
 	}
 	title = ansi.Truncate(title, max(0, width-iconWidth-extraContentWidth), "…")
-	title = t.Resource.RowTitleBase.Foreground(titleColor).Render(title)
+	title = rtl.Render(t.Resource.RowTitleBase.Foreground(titleColor).Render(title))
 
 	if description != "" {
 		descWidth := width - iconWidth - lipgloss.Width(title) - 1 - extraContentWidth
@@ -233,7 +235,7 @@ func Status(t *styles.Styles, opts StatusOpts, width int) string {
 			description = ""
 		} else {
 			description = ansi.Truncate(description, descWidth, "…")
-			description = t.Resource.RowDescBase.Foreground(descriptionColor).Render(description)
+			description = rtl.Render(t.Resource.RowDescBase.Foreground(descriptionColor).Render(description))
 		}
 	}
 
